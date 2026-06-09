@@ -40,6 +40,16 @@ def _rrf_ranks(scores: np.ndarray) -> np.ndarray:
     return ranks
 
 
+def _minmax(x: np.ndarray) -> np.ndarray:
+    """Min-max normalize to [0,1] (the older fusion; kept for the RRF-vs-minmax A/B)."""
+    if x.size == 0:
+        return x
+    lo, hi = float(x.min()), float(x.max())
+    if hi - lo < 1e-9:
+        return np.zeros_like(x)
+    return (x - lo) / (hi - lo)
+
+
 class _BM25:
     def __init__(self, docs_tokens: list[list[str]], k1: float = 1.5, b: float = 0.75) -> None:
         self.k1, self.b = k1, b
@@ -135,6 +145,7 @@ class VectorStore:
         hybrid: bool = True,
         alpha: float = 0.6,
         doc_id: str | None = None,
+        fusion: str = "rrf",
     ) -> list[RetrievedChunk]:
         n = len(self.chunks)
         if n == 0:
@@ -149,11 +160,12 @@ class VectorStore:
         combined: np.ndarray
         if hybrid and self._bm25 is not None:
             kw = self._bm25.scores(_tokenize(query_text))
-            # Reciprocal-rank fusion: rank-based, so it is robust to the very different score
-            # scales of cosine vs BM25 (min-max normalization was sensitive to outliers).
-            k_rrf = 60.0
-            rd, rk = _rrf_ranks(dense), _rrf_ranks(kw)
-            combined = alpha * (1.0 / (k_rrf + rd)) + (1 - alpha) * (1.0 / (k_rrf + rk))
+            if fusion == "minmax":
+                combined = alpha * _minmax(dense) + (1 - alpha) * _minmax(kw)
+            else:  # reciprocal-rank fusion: rank-based, robust to cosine-vs-BM25 scale gaps
+                k_rrf = 60.0
+                rd, rk = _rrf_ranks(dense), _rrf_ranks(kw)
+                combined = alpha * (1.0 / (k_rrf + rd)) + (1 - alpha) * (1.0 / (k_rrf + rk))
         else:
             combined = dense
 

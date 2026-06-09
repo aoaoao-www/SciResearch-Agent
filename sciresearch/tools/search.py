@@ -40,6 +40,7 @@ class SearchLiteratureTool(Tool):
             hybrid=ctx.cfg.retrieval.hybrid,
             alpha=ctx.cfg.retrieval.hybrid_alpha,
             doc_id=args.doc_id,
+            fusion=ctx.cfg.retrieval.fusion,
         )
         if hits and ctx.reranker is not None:
             ranked = await ctx.reranker.rerank(args.query, [h.text for h in hits], top_n=args.k)

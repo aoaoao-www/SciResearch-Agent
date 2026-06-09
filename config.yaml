@@ -58,9 +58,11 @@ retrieval:
   # Hybrid retrieval: blend dense (vector) and sparse (keyword/BM25-ish) scores.
   hybrid: true
   hybrid_alpha: 0.6               # weight on dense score; (1-alpha) on keyword
+  fusion: rrf                     # rrf (rank-based, robust) | minmax (older)
   rerank: true                    # cross-encoder rerank top candidates -> precision@k
   rerank_model: BAAI/bge-reranker-v2-m3
-  rerank_candidates: 30           # retrieve 30, rerank down to k
+  rerank_candidates: 20           # retrieve 20, rerank down to k (was 30; smaller = faster rerank)
+  contextual_chunks: true         # embed "title › section" + chunk (clean text kept for display)
   chunk_tokens: 400               # token-level chunking (not char-level)
   chunk_overlap: 60
   # PDF parser: "mineru" (layout-aware: correct reading order, tables, extracted figures,

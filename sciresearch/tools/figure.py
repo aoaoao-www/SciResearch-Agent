@@ -20,10 +20,11 @@ class ReadFigureArgs(BaseModel):
 class ReadFigureTool(Tool):
     name = "read_figure"
     description = (
-        "Look at a figure/table/chart image and get a description relevant to your question. "
-        "Use the fig_id shown in read_document/search output (e.g. [fig1], [tab2]). Returns the "
-        "caption plus a vision description (numbers, axis labels, trends). Use it when the body "
-        "text alone is insufficient — e.g. results tables or qualitative figures."
+        "Look at a figure/chart image with the vision model. Use SPARINGLY, as a LAST RESORT: "
+        "table contents and figure captions are ALREADY extracted as text by read_document/search, "
+        "so read those FIRST and only call this if the answer truly needs visual detail not in the "
+        "text — e.g. a value read off a plotted curve, a diagram's structure, or a qualitative image. "
+        "Each call is a slow extra round-trip. Pass the fig_id shown in brackets (e.g. [fig1], [tab2])."
     )
     args_model = ReadFigureArgs
 

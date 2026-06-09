@@ -109,7 +109,10 @@ async def build_index(cfg: Config, files: list[Path] | None = None) -> VectorSto
                 )
                 # Contextual retrieval: prepend doc title + section so a bare chunk
                 # ("we reach 53.2 AP") carries which paper/section it belongs to.
-                embed_texts.append(f"{context}\n\n{piece}")
+                if cfg.retrieval.contextual_chunks:
+                    embed_texts.append(f"{context}\n\n{piece}")
+                else:
+                    embed_texts.append(piece)
 
         if chunks:
             vectors = await embedder.embed(embed_texts)

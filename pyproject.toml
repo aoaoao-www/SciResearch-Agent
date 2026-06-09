@@ -20,6 +20,11 @@ dependencies = [
     "tiktoken>=0.7",
     # layout-aware PDF parsing (heavy: pulls torch + CV/OCR; first run downloads models)
     "mineru[core]>=2.0",
+    # Pin torch to the CUDA (cu126) build so MinerU runs on the GPU. The wheels come
+    # from the PyTorch index (see [tool.uv.sources] / [[tool.uv.index]] below); without
+    # that, PyPI serves the CPU-only build on Windows.
+    "torch==2.12.0",
+    "torchvision==0.27.0",
     # web search
     "tavily-python>=0.5",
     # service / streaming
@@ -61,6 +66,19 @@ packages = ["sciresearch"]
 [tool.uv]
 # Keep this project's environment fully isolated in ./.venv
 package = true
+
+# Pull torch/torchvision from PyTorch's CUDA 12.6 wheel index instead of PyPI (which only
+# has CPU wheels on Windows). cu126 has cp312 win_amd64 wheels for torch 2.12.0 and runs on
+# the GTX 1660 (sm_75) with driver 591.86 (CUDA 13.1, backward-compatible). `explicit = true`
+# means ONLY packages routed here via [tool.uv.sources] use this index; everything else = PyPI.
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
 
 [tool.ruff]
 line-length = 100

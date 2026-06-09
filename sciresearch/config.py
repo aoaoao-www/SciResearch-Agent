@@ -68,9 +68,11 @@ class RetrievalConfig(BaseModel):
     k: int = 6
     hybrid: bool = True
     hybrid_alpha: float = 0.6
+    fusion: str = "rrf"  # "rrf" | "minmax"
     rerank: bool = False
     rerank_model: str = "BAAI/bge-reranker-v2-m3"  # cross-encoder on the embedding provider
     rerank_candidates: int = 30  # retrieve this many, then rerank down to k
+    contextual_chunks: bool = True  # embed "title › section" + chunk (clean text kept for display)
     chunk_tokens: int = 400
     chunk_overlap: int = 60
     # PDF parser: "pymupdf" (light, fast, raw text) or "mineru" (layout-aware: correct
