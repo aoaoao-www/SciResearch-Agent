@@ -1,0 +1,22 @@
+Adam: A Method for Stochastic Optimization (Kingma and Ba, 2014)
+
+Main contribution: Adam (Adaptive Moment Estimation) is a first-order, gradient-based
+optimization algorithm that computes individual adaptive learning rates for different
+parameters from estimates of the first and second moments of the gradients. It is
+computationally efficient, has little memory overhead, and is well suited to problems that are
+large in terms of data and parameters or that have noisy/sparse gradients.
+
+Method: Adam maintains two exponential moving averages of the gradient g_t: the first moment
+estimate m_t (the mean) and the second raw moment estimate v_t (the uncentered variance),
+controlled by decay-rate hyperparameters beta1 and beta2. Default settings are beta1 = 0.9,
+beta2 = 0.999, and epsilon = 1e-8. Because m_t and v_t are initialized to zero, they are biased
+toward zero early in training, so Adam applies bias-correction to obtain m_hat and v_hat.
+
+Update rule: parameters are updated as theta_t = theta_{t-1} - alpha * m_hat / (sqrt(v_hat) +
+epsilon), where alpha is the step size (learning rate). The adaptive denominator scales the
+update per-parameter by the recent magnitude of its gradients.
+
+Relation to prior work: Adam combines the advantages of AdaGrad (which works well with sparse
+gradients) and RMSProp (which works well in online and non-stationary settings). The paper
+provides a convergence analysis in the convex setting and shows strong empirical performance on
+logistic regression, multilayer neural networks, and convolutional networks.

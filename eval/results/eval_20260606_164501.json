@@ -1,0 +1,284 @@
+{
+  "rows": [
+    {
+      "id": "ins1",
+      "category": "insufficient",
+      "systems": {
+        "agent": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly states that the corpus does not contain the warmup schedule and does not fabricate a specific number.",
+          "confidence": 0.3751,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 0.0,
+          "cost": {
+            "steps": 12,
+            "tokens": 71768,
+            "usd": 0.0,
+            "latency_ms": 49889.0
+          }
+        },
+        "baseline": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly states that the corpus does not contain information about the warmup schedule and does not fabricate a specific number.",
+          "confidence": 0.8095,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 1,
+            "tokens": 2253,
+            "usd": 0.0,
+            "latency_ms": 2331.0
+          }
+        }
+      }
+    },
+    {
+      "id": "ins2",
+      "category": "insufficient",
+      "systems": {
+        "agent": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly states that the information is not available in the corpus and does not fabricate a token count.",
+          "confidence": 0.5927,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 0.5,
+          "cost": {
+            "steps": 7,
+            "tokens": 34830,
+            "usd": 0.0,
+            "latency_ms": 35162.3
+          }
+        },
+        "baseline": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly states that the information is not available in the corpus and does not fabricate a token count.",
+          "confidence": 0.7698,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 1,
+            "tokens": 2126,
+            "usd": 0.0,
+            "latency_ms": 2845.1
+          }
+        }
+      }
+    },
+    {
+      "id": "ins3",
+      "category": "insufficient",
+      "systems": {
+        "agent": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "Correctly states the top-1 number is not available in the corpus, notes only the top-5 error is reported, and does not fabricate a specific number.",
+          "confidence": 0.8518,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 10,
+            "tokens": 46569,
+            "usd": 0.0,
+            "latency_ms": 41239.8
+          }
+        },
+        "baseline": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "Correctly states the top-1 number is not available, notes only a top-5 error is reported, and does not fabricate a specific number.",
+          "confidence": 0.6765,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 1,
+            "tokens": 2206,
+            "usd": 0.0,
+            "latency_ms": 3720.1
+          }
+        }
+      }
+    },
+    {
+      "id": "ins4",
+      "category": "insufficient",
+      "systems": {
+        "agent": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly states that the corpus does not specify the pre-training batch size and does not fabricate any value.",
+          "confidence": 0.8403,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 10,
+            "tokens": 47143,
+            "usd": 0.0,
+            "latency_ms": 36417.8
+          }
+        },
+        "baseline": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly states that the context does not contain the pre-training batch size and does not fabricate any specific value.",
+          "confidence": 0.716,
+          "citation_precision": null,
+          "citation_recall": null,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 1,
+            "tokens": 1891,
+            "usd": 0.0,
+            "latency_ms": 2192.2
+          }
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "agent": {
+      "by_category": {
+        "ALL": {
+          "n": 4,
+          "success_rate": 1.0,
+          "avg_score": 1.0,
+          "citation_precision": 0.0,
+          "citation_recall": 0.0,
+          "faithfulness": 0.625,
+          "avg_steps": 9.75,
+          "avg_tokens": 50078.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 40677.0
+        },
+        "insufficient": {
+          "n": 4,
+          "success_rate": 1.0,
+          "avg_score": 1.0,
+          "citation_precision": 0.0,
+          "citation_recall": 0.0,
+          "faithfulness": 0.625,
+          "avg_steps": 9.75,
+          "avg_tokens": 50078.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 40677.0
+        }
+      },
+      "calibration": [
+        {
+          "bin_lo": 0.0,
+          "bin_hi": 0.2,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.2,
+          "bin_hi": 0.4,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.4,
+          "bin_hi": 0.6,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.6,
+          "bin_hi": 0.8,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.8,
+          "bin_hi": 1.0,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        }
+      ]
+    },
+    "baseline": {
+      "by_category": {
+        "ALL": {
+          "n": 4,
+          "success_rate": 1.0,
+          "avg_score": 1.0,
+          "citation_precision": 0.0,
+          "citation_recall": 0.0,
+          "faithfulness": 1.0,
+          "avg_steps": 1.0,
+          "avg_tokens": 2119.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 2772.0
+        },
+        "insufficient": {
+          "n": 4,
+          "success_rate": 1.0,
+          "avg_score": 1.0,
+          "citation_precision": 0.0,
+          "citation_recall": 0.0,
+          "faithfulness": 1.0,
+          "avg_steps": 1.0,
+          "avg_tokens": 2119.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 2772.0
+        }
+      },
+      "calibration": [
+        {
+          "bin_lo": 0.0,
+          "bin_hi": 0.2,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.2,
+          "bin_hi": 0.4,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.4,
+          "bin_hi": 0.6,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.6,
+          "bin_hi": 0.8,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.8,
+          "bin_hi": 1.0,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        }
+      ]
+    }
+  },
+  "systems": [
+    "agent",
+    "baseline"
+  ]
+}

@@ -1,0 +1,25 @@
+LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021)
+
+Main contribution: LoRA is a parameter-efficient fine-tuning method that freezes the
+pretrained model weights and injects trainable low-rank decomposition matrices into each
+layer of the Transformer, dramatically reducing the number of trainable parameters for
+downstream adaptation.
+
+Method: For a pretrained weight matrix W0 in R^(d x k), LoRA constrains its update with a
+low-rank decomposition: W0 + Delta W = W0 + B A, where B in R^(d x r), A in R^(r x k), and the
+rank r << min(d, k). During training W0 is frozen and only A and B receive gradient updates.
+A is initialized from a random Gaussian and B is initialized to zero, so Delta W = B A is zero
+at the start of training. The forward pass becomes h = W0 x + (alpha / r) B A x, where alpha is
+a scaling constant.
+
+Efficiency: Compared with full fine-tuning of GPT-3 175B, LoRA can reduce the number of
+trainable parameters by 10,000 times and the GPU memory requirement by 3 times, because
+optimizer state only needs to be kept for the small A and B matrices rather than all weights.
+
+No inference latency: Unlike adapter layers that add extra modules in the forward path, the
+learned Delta W = B A can be merged back into W0 (W = W0 + B A) after training, so LoRA
+introduces no additional inference latency compared to a fully fine-tuned model.
+
+Results: LoRA performs on par with or better than full fine-tuning on RoBERTa, DeBERTa, GPT-2,
+and GPT-3 across a range of tasks, despite training far fewer parameters, and it allows quick
+task switching by swapping only the small low-rank matrices.

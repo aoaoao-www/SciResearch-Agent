@@ -1,0 +1,272 @@
+{
+  "rows": [
+    {
+      "id": "mh1",
+      "category": "cross_doc",
+      "systems": {
+        "agent": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly identifies BERT as the model and states both MLM and NSP as the two unsupervised pre-training objectives.",
+          "confidence": 0.8617,
+          "citation_precision": 1.0,
+          "citation_recall": 1.0,
+          "faithfulness": 0.75,
+          "cost": {
+            "steps": 10,
+            "tokens": 81743,
+            "usd": 0.0,
+            "latency_ms": 65171.3
+          }
+        },
+        "baseline": {
+          "passed": false,
+          "score": 0.33,
+          "reason": "Correctly identifies DPR is built on BERT, but incorrectly states BART's denoising objectives instead of BERT's MLM and NSP, which is a major factual fabrication.",
+          "confidence": 0.9497,
+          "citation_precision": 1.0,
+          "citation_recall": 0.5,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 1,
+            "tokens": 2340,
+            "usd": 0.0,
+            "latency_ms": 2695.8
+          }
+        }
+      }
+    },
+    {
+      "id": "mh2",
+      "category": "cross_doc",
+      "systems": {
+        "agent": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "Correctly states Adam's default beta2 is 0.999 and correctly notes that 0.98 is the Transformer paper's value, not the default.",
+          "confidence": 0.8904,
+          "citation_precision": 1.0,
+          "citation_recall": 1.0,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 6,
+            "tokens": 27325,
+            "usd": 0.0,
+            "latency_ms": 26441.0
+          }
+        },
+        "baseline": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "Correctly states Adam's default beta2 is 0.999, and correctly distinguishes it from the Transformer paper's value of 0.98.",
+          "confidence": 0.893,
+          "citation_precision": 1.0,
+          "citation_recall": 1.0,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 1,
+            "tokens": 2595,
+            "usd": 0.0,
+            "latency_ms": 1645.1
+          }
+        }
+      }
+    },
+    {
+      "id": "calc1",
+      "category": "calculation",
+      "systems": {
+        "agent": {
+          "passed": true,
+          "score": 1.0,
+          "reason": "The answer correctly identifies BERT-large as 340M, GPT-3 as 175B, computes 175e9/340e6 ≈ 514.7, and gives the floor as 514, matching all rubric points.",
+          "confidence": 0.7995,
+          "citation_precision": 1.0,
+          "citation_recall": 1.0,
+          "faithfulness": 0.6667,
+          "cost": {
+            "steps": 7,
+            "tokens": 55034,
+            "usd": 0.0,
+            "latency_ms": 41930.5
+          }
+        },
+        "baseline": {
+          "passed": false,
+          "score": 0.0,
+          "reason": "The answer does not compute the required result; it claims the necessary parameter count is missing, but the rubric expects the known value of ~340M for BERT-large and the calculation yielding 514.",
+          "confidence": 0.931,
+          "citation_precision": 0.5,
+          "citation_recall": 0.5,
+          "faithfulness": 1.0,
+          "cost": {
+            "steps": 1,
+            "tokens": 2756,
+            "usd": 0.0,
+            "latency_ms": 5242.4
+          }
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "agent": {
+      "by_category": {
+        "ALL": {
+          "n": 3,
+          "success_rate": 1.0,
+          "avg_score": 1.0,
+          "citation_precision": 1.0,
+          "citation_recall": 1.0,
+          "faithfulness": 0.8056,
+          "avg_steps": 7.67,
+          "avg_tokens": 54701.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 44514.0
+        },
+        "calculation": {
+          "n": 1,
+          "success_rate": 1.0,
+          "avg_score": 1.0,
+          "citation_precision": 1.0,
+          "citation_recall": 1.0,
+          "faithfulness": 0.6667,
+          "avg_steps": 7.0,
+          "avg_tokens": 55034.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 41930.0
+        },
+        "cross_doc": {
+          "n": 2,
+          "success_rate": 1.0,
+          "avg_score": 1.0,
+          "citation_precision": 1.0,
+          "citation_recall": 1.0,
+          "faithfulness": 0.875,
+          "avg_steps": 8.0,
+          "avg_tokens": 54534.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 45806.0
+        }
+      },
+      "calibration": [
+        {
+          "bin_lo": 0.0,
+          "bin_hi": 0.2,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.2,
+          "bin_hi": 0.4,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.4,
+          "bin_hi": 0.6,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.6,
+          "bin_hi": 0.8,
+          "n": 1,
+          "avg_confidence": 0.7995,
+          "accuracy": 1.0
+        },
+        {
+          "bin_lo": 0.8,
+          "bin_hi": 1.0,
+          "n": 2,
+          "avg_confidence": 0.876,
+          "accuracy": 1.0
+        }
+      ]
+    },
+    "baseline": {
+      "by_category": {
+        "ALL": {
+          "n": 3,
+          "success_rate": 0.3333,
+          "avg_score": 0.4433,
+          "citation_precision": 0.8333,
+          "citation_recall": 0.6667,
+          "faithfulness": 1.0,
+          "avg_steps": 1.0,
+          "avg_tokens": 2564.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 3194.0
+        },
+        "calculation": {
+          "n": 1,
+          "success_rate": 0.0,
+          "avg_score": 0.0,
+          "citation_precision": 0.5,
+          "citation_recall": 0.5,
+          "faithfulness": 1.0,
+          "avg_steps": 1.0,
+          "avg_tokens": 2756.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 5242.0
+        },
+        "cross_doc": {
+          "n": 2,
+          "success_rate": 0.5,
+          "avg_score": 0.665,
+          "citation_precision": 1.0,
+          "citation_recall": 0.75,
+          "faithfulness": 1.0,
+          "avg_steps": 1.0,
+          "avg_tokens": 2468.0,
+          "avg_usd": 0.0,
+          "avg_latency_ms": 2170.0
+        }
+      },
+      "calibration": [
+        {
+          "bin_lo": 0.0,
+          "bin_hi": 0.2,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.2,
+          "bin_hi": 0.4,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.4,
+          "bin_hi": 0.6,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.6,
+          "bin_hi": 0.8,
+          "n": 0,
+          "avg_confidence": 0.0,
+          "accuracy": 0.0
+        },
+        {
+          "bin_lo": 0.8,
+          "bin_hi": 1.0,
+          "n": 3,
+          "avg_confidence": 0.9246,
+          "accuracy": 0.3333
+        }
+      ]
+    }
+  },
+  "systems": [
+    "agent",
+    "baseline"
+  ]
+}

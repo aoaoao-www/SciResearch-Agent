@@ -1,0 +1,75 @@
+# SciResearch-Agent runtime configuration.
+# Secrets & endpoints live in .env (loaded at startup); tunable knobs live here.
+# Anything under ${ENV_VAR} is resolved from the environment / .env file.
+
+model:
+  # OpenAI-compatible chat endpoint. Provider/base_url/key/name come from .env.
+  base_url: ${DEEPSEEK_BASE_URL}
+  api_key: ${DEEPSEEK_API_KEY}
+  name: ${LLM_MODEL}
+  temperature: 0.2
+  request_timeout_s: 120
+  max_retries: 3
+  # Token pricing (USD per 1M tokens) — used only to *estimate* spend for the
+  # Budget guard. The SDU proxy does not publish prices, so these are best-effort
+  # placeholders; set to 0 to disable USD accounting and rely on step/token caps.
+  price_per_1m_input: 0.0
+  price_per_1m_output: 0.0
+
+embedding:
+  base_url: ${EMBEDDING_BASE_URL}
+  api_key: ${EMBEDDING_API_KEY}
+  name: ${EMBEDDING_MODEL}
+  dim: ${EMBEDDING_DIM}
+  batch_size: 32
+  # On-disk cache so re-ingesting / repeated queries don't re-embed.
+  cache_dir: .cache/embeddings
+
+agent:
+  max_steps: 12
+  max_usd: 0.50
+  max_tokens: 120000
+  repeat_limit: 2          # same (tool, args) repeated this many times -> nudge
+  # Per-tool call caps to stop a single tool from dominating the budget.
+  tool_call_limits:
+    search_literature: 8
+    read_document: 8
+    web_search: 5
+    python: 6
+    verify_claim: 12
+  # Context window management (see core/context.py). When the running message
+  # transcript exceeds this many tokens, old tool observations get summarized.
+  ctx_token_budget: 24000
+
+tools:
+  web_search: ${AGENT_ENABLE_WEB}     # default from .env; needs TAVILY key
+  web_backend: ${WEB_SEARCH_BACKEND}
+  python:
+    timeout_s: 20
+    allow_network: false
+    max_output_chars: 8000
+    # Soft memory limit (MB) — enforced via `resource` on POSIX; advisory on Windows.
+    memory_mb: 1024
+
+retrieval:
+  index_dir: .index               # where the FAISS index + chunk store live
+  corpus_dir: eval/corpus         # source PDFs
+  k: 6
+  # Hybrid retrieval: blend dense (vector) and sparse (keyword/BM25-ish) scores.
+  hybrid: true
+  hybrid_alpha: 0.6               # weight on dense score; (1-alpha) on keyword
+  rerank: true                    # cross-encoder rerank top candidates -> precision@k
+  rerank_model: BAAI/bge-reranker-v2-m3
+  rerank_candidates: 30           # retrieve 30, rerank down to k
+  chunk_tokens: 400               # token-level chunking (not char-level)
+  chunk_overlap: 60
+  # PDF parser: "mineru" (layout-aware: correct reading order, tables, extracted figures,
+  # section outline) or "pymupdf" (light, raw text). MinerU needs the heavy install.
+  parser: mineru
+  mineru_backend: pipeline        # CPU-friendly; vlm/hybrid backends need a VLM/GPU
+  mineru_lang: en
+  mineru_cache_dir: .cache/mineru
+
+observability:
+  trace_dir: runs                 # per-run trajectory jsonl lands here
+  log_level: INFO

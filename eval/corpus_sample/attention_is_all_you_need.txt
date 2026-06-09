@@ -1,0 +1,34 @@
+Attention Is All You Need (Vaswani et al., 2017)
+
+Main contribution: The paper introduces the Transformer, a sequence transduction model
+based entirely on attention mechanisms, dispensing with recurrence and convolutions
+entirely. Prior dominant models for sequence transduction used recurrent (RNN/LSTM) or
+convolutional encoders and decoders connected by attention; the Transformer relies solely
+on self-attention and point-wise feed-forward layers.
+
+Architecture: The Transformer has an encoder-decoder structure. The encoder is a stack of
+N = 6 identical layers, each with two sub-layers: a multi-head self-attention mechanism and
+a position-wise fully connected feed-forward network. The decoder also has N = 6 layers and
+adds a third sub-layer that performs multi-head attention over the encoder output. Residual
+connections and layer normalization wrap each sub-layer. The model dimension is d_model = 512.
+
+Scaled dot-product attention: Attention(Q, K, V) = softmax(QK^T / sqrt(d_k)) V. The dot
+products of queries and keys are scaled by 1/sqrt(d_k) to counteract large magnitudes that
+push the softmax into regions of small gradients.
+
+Multi-head attention: Instead of a single attention function with d_model-dimensional keys,
+values, and queries, the model linearly projects them h = 8 times into d_k = d_v = d_model/h
+= 64 dimensional subspaces, applies attention in parallel, and concatenates the results.
+
+Positional encoding: Because the model contains no recurrence or convolution, sinusoidal
+positional encodings are added to the input embeddings to inject information about token order.
+
+Complexity: A self-attention layer connects all positions with a constant number of
+sequentially executed operations, whereas a recurrent layer requires O(n) sequential
+operations. Self-attention has O(n^2 * d) complexity per layer in sequence length n, which is
+faster than recurrent layers when n < d. This quadratic dependence on sequence length is the
+main computational cost of attention.
+
+Results: On WMT 2014 English-to-German translation the big Transformer achieves 28.4 BLEU,
+and 41.8 BLEU on English-to-French, establishing new state of the art at a fraction of the
+training cost of previous models, training in 3.5 days on eight GPUs.

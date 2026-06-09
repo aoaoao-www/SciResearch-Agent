@@ -1,0 +1,89 @@
+[project]
+name = "sciresearch-agent"
+version = "0.1.0"
+description = "SciResearch-Agent — an LLM tool-calling deep-research agent for scientific literature"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    # LLM / structured output (openai SDK handles async, retries, timeouts, usage)
+    "openai>=1.40",
+    "pydantic>=2.7",
+    "python-dotenv>=1.0",
+    "httpx>=0.27",   # direct use: cross-encoder /rerank calls
+    # config
+    "pyyaml>=6.0",
+    # retrieval / pdf / chunking
+    "numpy>=1.26",
+    "faiss-cpu>=1.8",
+    "pymupdf>=1.24",
+    "tiktoken>=0.7",
+    # layout-aware PDF parsing (heavy: pulls torch + CV/OCR; first run downloads models)
+    "mineru[core]>=2.0",
+    # web search
+    "tavily-python>=0.5",
+    # service / streaming
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "sse-starlette>=2.1",
+    # observability / cli
+    "structlog>=24.1",
+    "rich>=13.7",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "types-pyyaml>=6.0",
+]
+# Optional: an alternative orchestration of the SAME tools/guards on LangGraph's StateGraph.
+# Kept out of the core deps so the hand-written loop has zero framework dependency.
+langgraph = [
+    "langgraph>=0.2",
+    "langgraph-checkpoint-sqlite>=2.0",   # SqliteSaver — persistent graph checkpoints
+    "aiosqlite>=0.20",
+]
+
+[project.scripts]
+sciresearch = "sciresearch.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sciresearch"]
+
+[tool.uv]
+# Keep this project's environment fully isolated in ./.venv
+package = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["sciresearch", "tests", "eval", "baseline", "scripts"]
+extend-exclude = [".cache", ".index", "runs", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "RUF"]
+# E501: line length handled by formatter. RUF001-003: this project has intentional CJK text
+# (Chinese UI strings / comments), so the "ambiguous unicode" lints are noise here.
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_ignores = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "live: tests that hit real LLM/embedding/web endpoints (require keys, network)",
+]

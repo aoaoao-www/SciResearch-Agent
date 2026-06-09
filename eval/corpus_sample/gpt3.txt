@@ -1,0 +1,23 @@
+Language Models are Few-Shot Learners (GPT-3; Brown et al., 2020)
+
+Main contribution: GPT-3 shows that scaling up an autoregressive language model to 175 billion
+parameters dramatically improves task-agnostic, few-shot performance — the model can perform
+new tasks from only a natural-language description and a few examples provided in its context,
+WITHOUT any gradient updates or fine-tuning.
+
+Architecture: GPT-3 is a decoder-only autoregressive Transformer. The largest model has 175B
+parameters: 96 layers, a model dimension of 12,288, and 96 attention heads. It was trained on
+roughly 300 billion tokens drawn from a filtered Common Crawl, WebText2, two book corpora, and
+English Wikipedia.
+
+In-context learning: The defining capability is "in-context learning." At inference the model
+is conditioned on a prompt containing a task description and zero, one, or a few demonstrations
+(zero-shot, one-shot, few-shot). The model's weights are frozen; learning happens only within
+the forward pass over the prompt. Larger models exploit in-context examples far more
+effectively, so few-shot accuracy rises sharply with scale.
+
+Results and limitations: GPT-3 reaches strong performance on many NLP benchmarks (translation,
+question answering, cloze tasks) in the few-shot setting, sometimes approaching fine-tuned
+state of the art. It is contrasted with fine-tuning approaches like BERT: GPT-3 adapts via the
+prompt rather than by updating parameters. The paper notes weaknesses on some reasoning tasks
+and concerns about training-data contamination.

@@ -1,0 +1,21 @@
+Deep Residual Learning for Image Recognition (ResNet; He et al., 2015)
+
+Main contribution: ResNet introduces residual learning, which makes it possible to train
+substantially deeper neural networks than before. Instead of hoping a stack of layers directly
+fits a desired mapping H(x), the layers are made to fit a residual function F(x) = H(x) - x, so
+the original mapping is recomputed as F(x) + x via a shortcut (skip) connection.
+
+The degradation problem: Empirically, simply stacking more layers in a "plain" network leads to
+higher training error, not just higher test error — a degradation problem that is not caused by
+overfitting. Residual connections address this: if an identity mapping were optimal, it is
+easier for the network to drive the residual F(x) to zero than to fit an identity with a stack
+of nonlinear layers. Identity shortcuts add no extra parameters or computation.
+
+Architecture: Residual blocks add the input of a block to its output. Deep variants (ResNet-50,
+-101, -152) use "bottleneck" blocks of 1x1, 3x3, and 1x1 convolutions to keep computation
+manageable. The authors successfully trained networks up to 152 layers — about 8x deeper than
+VGG — and even experimented with over 1000 layers.
+
+Results: An ensemble of residual nets achieved 3.57% top-5 error on the ImageNet test set and
+won first place in the ILSVRC 2015 classification competition, and the representations
+transferred to strong results on COCO object detection.

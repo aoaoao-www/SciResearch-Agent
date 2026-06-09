@@ -1,0 +1,23 @@
+BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (Devlin et al., 2018)
+
+Main contribution: BERT (Bidirectional Encoder Representations from Transformers) is a method
+for pre-training deep bidirectional language representations by jointly conditioning on both
+left and right context in all layers. A single pre-trained BERT model can be fine-tuned with
+just one additional output layer to achieve state of the art on a wide range of tasks.
+
+Architecture: BERT uses the Transformer encoder (no decoder). BERT-base has 12 layers, a
+hidden size of 768, and 12 self-attention heads, for 110M parameters. BERT-large has 24
+layers, hidden size 1024, and 16 attention heads, for 340M parameters. Input is tokenized
+with WordPiece (30,000 token vocabulary); a special [CLS] token begins every sequence (its
+final hidden state is used for classification) and [SEP] separates sentence pairs.
+
+Pre-training objectives: BERT is pre-trained on two unsupervised tasks. (1) Masked Language
+Model (MLM): 15% of input tokens are randomly masked and the model predicts them from
+bidirectional context, which is what enables deep bidirectionality. (2) Next Sentence
+Prediction (NSP): the model predicts whether sentence B actually follows sentence A, to learn
+sentence-pair relationships. Pre-training data is BooksCorpus (800M words) plus English
+Wikipedia (2,500M words).
+
+Fine-tuning: For downstream tasks, all parameters are fine-tuned end-to-end. This contrasts
+with feature-based approaches. BERT advanced the state of the art on the GLUE benchmark,
+MultiNLI, and SQuAD question answering.

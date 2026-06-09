@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments
+.venv/
+.env
+
+# Project artifacts
+.cache/
+.index/
+runs/
+eval/corpus/*.pdf
+*.faiss
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
