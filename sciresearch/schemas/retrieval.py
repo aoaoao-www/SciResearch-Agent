@@ -14,6 +14,7 @@ class StoredChunk(BaseModel):
     title: str
     page: int
     text: str
+    section: str = ""  # section heading the chunk starts under (position-accurate, from the outline)
 
 
 class RetrievedChunk(BaseModel):

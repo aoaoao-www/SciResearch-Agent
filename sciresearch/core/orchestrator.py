@@ -21,7 +21,11 @@ from sciresearch.core.prompts import (
     NUDGE_REPEAT,
     system_prompt,
 )
-from sciresearch.core.reporting import assemble_report, compute_confidence
+from sciresearch.core.reporting import (
+    assemble_report,
+    compute_confidence,
+    flag_unverified_citations,
+)
 from sciresearch.core.state import AgentState, Budget, ToolRecord
 from sciresearch.infra.embeddings import Embedder
 from sciresearch.infra.llm import LLMProvider, ToolCall, tool_result_message
@@ -44,6 +48,7 @@ class Agent:
         verifier: Any | None = None,
         vision: Any | None = None,
         reranker: Any | None = None,
+        verify_llm: LLMProvider | None = None,
     ) -> None:
         self.cfg = cfg
         self.llm = llm
@@ -54,6 +59,8 @@ class Agent:
         self.verifier = verifier  # set in P1; None => skip semantic verification
         self.vision = vision  # VisionProvider for read_figure; None => figures unavailable
         self.reranker = reranker  # cross-encoder reranker; None => hybrid scores only
+        # Independent judge for verify_claim/verify_report; falls back to the main model.
+        self.verify_llm = verify_llm or llm
 
     async def run(self, goal: str, emit: EmitFn | None = None) -> Report:
         """One-shot research on a single goal (fresh transcript, no cross-turn memory)."""
@@ -67,6 +74,7 @@ class Agent:
             web=self.web,
             vision=self.vision,
             reranker=self.reranker,
+            verify_llm=self.verify_llm,
         )
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": system_prompt(self.registry.names(), self.store.doc_ids())},
@@ -148,10 +156,12 @@ class Agent:
 
         # Verifiable termination (§8): runs the verifier if one is wired (P1+).
         if self.verifier is not None:
-            report = await self.verifier.verify_report(report, self.store, self.llm)
+            report = await self.verifier.verify_report(report, self.store, self.verify_llm)
             report.confidence, report.confidence_signals = compute_confidence(
                 report.claims, state.retrieval_scores
             )
+            # Surface ✗ claims inline: mark their citations [n⚠] in the summary.
+            flag_unverified_citations(report)
 
         report.trajectory_id = trajectory_id
         _emit(
@@ -266,6 +276,8 @@ def build_agent(cfg: Config, registry: ToolRegistry, store: VectorStore) -> Agen
     from sciresearch.core.verify import Verifier
 
     llm = LLMProvider(cfg.model)
+    # Independent verification judge (cross-model) when configured; else reuse the main model.
+    verify_llm = LLMProvider(cfg.verify) if cfg.verify is not None else llm
     embedder = Embedder(cfg.embedding, cfg.abs_path(cfg.embedding.cache_dir))
 
     web = None
@@ -296,4 +308,5 @@ def build_agent(cfg: Config, registry: ToolRegistry, store: VectorStore) -> Agen
         verifier=Verifier(),
         vision=vision,
         reranker=reranker,
+        verify_llm=verify_llm,
     )

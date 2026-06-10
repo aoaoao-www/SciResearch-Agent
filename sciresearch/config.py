@@ -104,6 +104,8 @@ class Config(BaseModel):
     tools: ToolsConfig = Field(default_factory=ToolsConfig)
     retrieval: RetrievalConfig = Field(default_factory=RetrievalConfig)
     vision: VisionConfig | None = None  # populated from .env if a vision model is configured
+    # Independent judge for claim verification (cross-model check). None => reuse the main model.
+    verify: ModelConfig | None = None
     observability: ObservabilityConfig = Field(default_factory=ObservabilityConfig)
 
     def abs_path(self, rel: str) -> Path:
@@ -158,5 +160,15 @@ def get_config(config_path: str | None = None) -> Config:
         )
         if vm and vb and vk:
             resolved["vision"] = {"base_url": vb, "api_key": vk, "name": vm}
+
+    # Independent verification judge (cross-model check → less self-preference bias). Defaults to
+    # the DASHSCOPE/Qwen model also used for vision, so verification doesn't share the main model's
+    # blind spots. Override with VERIFY_MODEL / VERIFY_BASE_URL / VERIFY_API_KEY.
+    if "verify" not in resolved:
+        jm = os.environ.get("VERIFY_MODEL") or os.environ.get("VISION_MODEL")
+        jb = os.environ.get("VERIFY_BASE_URL") or os.environ.get("DASHSCOPE_BASE_URL")
+        jk = os.environ.get("VERIFY_API_KEY") or os.environ.get("DASHSCOPE_API_KEY")
+        if jm and jb and jk:
+            resolved["verify"] = {"base_url": jb, "api_key": jk, "name": jm}
 
     return Config.model_validate(resolved)

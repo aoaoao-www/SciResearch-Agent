@@ -36,6 +36,7 @@ class ToolContext:
     web: WebSearcher | None = None
     vision: VisionProvider | None = None
     reranker: Reranker | None = None
+    verify_llm: LLMProvider | None = None  # independent judge for verify_claim; None => use llm
 
 
 @dataclass

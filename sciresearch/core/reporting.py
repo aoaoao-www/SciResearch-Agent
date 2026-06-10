@@ -9,15 +9,32 @@ The exact weights live here so the number is explainable and reproducible.
 
 from __future__ import annotations
 
+import re
+
 from sciresearch.core.state import AgentState
 from sciresearch.infra.vectorstore import VectorStore
 from sciresearch.schemas.report import Citation, Claim, FinishArgs, Report
 
 _QUOTE_CHARS = 240
+# Inline chunk_id markers the model writes in the summary, e.g. [descreg::p1::c0]. We rewrite
+# these to numbered [n] so the prose matches the Citations table exactly (the model cannot know
+# the numbers — they are assigned here). Bare [1] markers (no '::') are left untouched.
+_CHUNK_CITE_RE = re.compile(r"\[([^\[\]]+?::p\d+::c\d+)\]")
+# Numbered markers [n] in the (already-rewritten) summary, used to flag unverified claims.
+_NUM_CITE_RE = re.compile(r"\[(\d+)\]")
 
 
 def _clamp01(x: float) -> float:
     return max(0.0, min(1.0, x))
+
+
+def _section_for_page(outline: list[dict], page: int, _max: int = 70) -> str:
+    """The section heading a page falls under: the last heading (in reading order) on/before it."""
+    sec = ""
+    for o in outline:
+        if int(o.get("page", 0)) <= page:
+            sec = str(o.get("heading", ""))
+    return sec[: _max - 1] + "…" if len(sec) > _max else sec
 
 
 def _mean(xs: list[float]) -> float:
@@ -62,6 +79,7 @@ def assemble_report(
     citations: list[Citation] = []
     cid_for_chunk: dict[str, int] = {}
     unresolved: list[str] = []
+    outline_cache: dict[str, list[dict]] = {}
 
     def ensure_citation(chunk_id: str) -> int | None:
         if chunk_id in cid_for_chunk:
@@ -75,9 +93,17 @@ def assemble_report(
         quote = chunk.text.strip().replace("\n", " ")
         if len(quote) > _QUOTE_CHARS:
             quote = quote[: _QUOTE_CHARS - 1] + "…"
+        # Prefer the position-accurate section stored on the chunk at index time; fall back to a
+        # page-level lookup for older indexes (or PyMuPDF docs) that don't carry one.
+        section = chunk.section
+        if not section:
+            if chunk.doc_id not in outline_cache:
+                outline_cache[chunk.doc_id] = store.get_outline(chunk.doc_id)
+            section = _section_for_page(outline_cache[chunk.doc_id], chunk.page)
         citations.append(
             Citation(
-                id=new_id, chunk_id=chunk.chunk_id, doc_id=chunk.doc_id, page=chunk.page, quote=quote
+                id=new_id, chunk_id=chunk.chunk_id, doc_id=chunk.doc_id, page=chunk.page,
+                quote=quote, title=chunk.title, section=section,
             )
         )
         cid_for_chunk[chunk_id] = new_id
@@ -101,6 +127,15 @@ def assemble_report(
             )
         )
 
+    # Rewrite inline [chunk_id] markers in the summary to numbered [n]. ensure_citation both
+    # registers any summary-only evidence (so it appears in the Citations table) and returns
+    # its number; unresolvable ids become [?] and are captured in `unresolved` for the note.
+    def _renumber(m: re.Match[str]) -> str:
+        cid = ensure_citation(m.group(1))
+        return f"[{cid}]" if cid is not None else "[?]"
+
+    summary = _CHUNK_CITE_RE.sub(_renumber, finish_args.summary)
+
     limitations = finish_args.limitations.strip()
     if unresolved:
         note = (
@@ -116,7 +151,7 @@ def assemble_report(
 
     return Report(
         question=goal,
-        summary=finish_args.summary,
+        summary=summary,
         claims=claims,
         citations=citations,
         confidence=overall,
@@ -124,3 +159,31 @@ def assemble_report(
         limitations=limitations,
         trajectory_id=trajectory_id,
     )
+
+
+def flag_unverified_citations(report: Report) -> None:
+    """Post-verification: mark summary citations that back ONLY unsupported claims as ``[n⚠]``.
+
+    A ✗ claim otherwise just lowers confidence and sits silently in the prose. Here we surface
+    it inline: a citation cited exclusively by claims that failed verification gets a ⚠ next to
+    its number, with a one-line legend in limitations. Citations backing any supported claim are
+    left clean. Mutates ``report`` in place; safe to call once, after verify_report.
+    """
+    supported_cids: set[int] = set()
+    cited_cids: set[int] = set()
+    for c in report.claims:
+        for cid in c.citations:
+            cited_cids.add(cid)
+            if c.supported:
+                supported_cids.add(cid)
+    weak = cited_cids - supported_cids
+    if not weak:
+        return
+
+    def _mark(m: re.Match[str]) -> str:
+        n = int(m.group(1))
+        return f"[{n}⚠]" if n in weak else m.group(0)
+
+    report.summary = _NUM_CITE_RE.sub(_mark, report.summary)
+    note = "⚠ marks a citation whose claim failed verification — treat it with caution."
+    report.limitations = f"{report.limitations}\n{note}".strip() if report.limitations else note

@@ -12,7 +12,7 @@ from typing import Any
 from sciresearch.config import Config
 from sciresearch.infra.embeddings import Embedder
 from sciresearch.infra.pdf import parse_document, slug
-from sciresearch.infra.tokens import chunk_by_tokens
+from sciresearch.infra.tokens import chunk_by_tokens, count_tokens
 from sciresearch.infra.vectorstore import VectorStore
 from sciresearch.schemas.retrieval import StoredChunk
 
@@ -28,15 +28,24 @@ def discover_corpus(corpus_dir: Path) -> list[Path]:
     return sorted(p for p in corpus_dir.iterdir() if p.suffix.lower() in _CORPUS_SUFFIXES)
 
 
-def _nearest_heading(outline: list[dict[str, Any]], page: int) -> str:
-    """Nearest section heading at or before `page` (outline is in reading order)."""
-    heading = ""
-    for o in outline:
-        if o["page"] <= page:
-            heading = str(o["heading"])
-        else:
-            break
-    return heading
+def _heading_token_offsets(text: str) -> list[tuple[int, str]]:
+    """Token offsets of inline section headings within a page's markdown.
+
+    MinerU emits headings as ``#``-prefixed lines inside the page text. We return
+    ``[(token_offset, heading_text), ...]`` so a chunk's section can be resolved by where the
+    chunk STARTS in token space (matching ``chunk_by_tokens``), not just which page it's on —
+    that's what makes the section accurate on pages that span several sections. PyMuPDF pages
+    have no ``#`` headings, so this is empty there (section stays "")."""
+    heads: list[tuple[int, str]] = []
+    char_offset = 0
+    for line in text.split("\n"):
+        stripped = line.lstrip()
+        if stripped.startswith("#"):
+            heading = stripped.lstrip("#").strip()
+            if heading:
+                heads.append((count_tokens(text[:char_offset]), heading))
+        char_offset += len(line) + 1  # +1 for the consumed "\n"
+    return heads
 
 
 def _parse_doc(cfg: Config, path: Path) -> ParsedRich:
@@ -93,11 +102,21 @@ async def build_index(cfg: Config, files: list[Path] | None = None) -> VectorSto
 
         chunks: list[StoredChunk] = []
         embed_texts: list[str] = []  # contextualized text we embed; StoredChunk.text stays clean
+        overlap = max(0, min(cfg.retrieval.chunk_overlap, cfg.retrieval.chunk_tokens - 1))
+        step = cfg.retrieval.chunk_tokens - overlap  # token stride between chunk windows
+        current_section = ""  # running section; carries across pages until a new heading appears
         for page_no, text in pages:
             pieces = chunk_by_tokens(text, cfg.retrieval.chunk_tokens, cfg.retrieval.chunk_overlap)
-            heading = _nearest_heading(outline, page_no)
-            context = f"{title} › {heading}" if heading else title
+            heads = _heading_token_offsets(text)
+            page_start_section = current_section
             for ci, piece in enumerate(pieces):
+                start_tok = ci * step  # token offset where this chunk window starts
+                section = page_start_section
+                for tok_off, h in heads:  # most recent heading at/before the chunk's start
+                    if tok_off <= start_tok:
+                        section = h
+                    else:
+                        break
                 chunks.append(
                     StoredChunk(
                         chunk_id=f"{doc_id}::p{page_no}::c{ci}",
@@ -105,14 +124,15 @@ async def build_index(cfg: Config, files: list[Path] | None = None) -> VectorSto
                         title=title,
                         page=page_no,
                         text=piece,
+                        section=section,
                     )
                 )
                 # Contextual retrieval: prepend doc title + section so a bare chunk
                 # ("we reach 53.2 AP") carries which paper/section it belongs to.
-                if cfg.retrieval.contextual_chunks:
-                    embed_texts.append(f"{context}\n\n{piece}")
-                else:
-                    embed_texts.append(piece)
+                context = f"{title} › {section}" if section else title
+                embed_texts.append(f"{context}\n\n{piece}" if cfg.retrieval.contextual_chunks else piece)
+            if heads:
+                current_section = heads[-1][1]  # last heading on the page carries to the next
 
         if chunks:
             vectors = await embedder.embed(embed_texts)

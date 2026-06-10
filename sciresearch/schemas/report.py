@@ -27,8 +27,9 @@ class FinishClaim(BaseModel):
 
 class FinishArgs(BaseModel):
     summary: str = Field(
-        description="The answer to the question, written with [n] markers that "
-        "reference the numbered claims/citations."
+        description="The answer to the question. Cite evidence inline by its exact chunk_id in "
+        "brackets, e.g. [grounding_dino::p4::c1] — the same ids you use in claims. Do NOT write "
+        "numbered markers like [1]; those are assigned during assembly."
     )
     claims: list[FinishClaim] = Field(
         default_factory=list,
@@ -45,10 +46,12 @@ class FinishArgs(BaseModel):
 
 class Citation(BaseModel):
     id: int
-    chunk_id: str
+    chunk_id: str  # stable internal handle (kept for reproducibility/trace; not shown to users)
     doc_id: str
     page: int
     quote: str
+    title: str = ""  # human-facing paper title (rendered instead of the chunk_id)
+    section: str = ""  # section heading covering the cited page (from the outline), best-effort
 
 
 class Claim(BaseModel):
@@ -71,21 +74,20 @@ class Report(BaseModel):
     trajectory_id: str = ""
 
     def render_markdown(self) -> str:
+        # Claims are kept on the Report (they drive confidence, verification, and the trace) but
+        # are NOT rendered: a per-claim ✓/✗ dump just restates the summary and adds little for the
+        # reader. The verification signal still surfaces via confidence, [n⚠] markers, limitations.
         lines = [f"# {self.question}", "", self.summary, ""]
-        if self.claims:
-            lines.append("## Claims")
-            for c in self.claims:
-                mark = "✓" if c.supported else "✗"
-                cites = ", ".join(f"[{i}]" for i in c.citations) or "(no citation)"
-                lines.append(f"- {mark} {c.text} {cites}  ·conf={c.confidence:.2f}")
-            lines.append("")
         if self.citations:
             lines.append("## Citations")
             for cit in self.citations:
                 q = cit.quote.strip().replace("\n", " ")
                 if len(q) > 200:
                     q = q[:199] + "…"
-                lines.append(f"[{cit.id}] {cit.doc_id} p.{cit.page} · {cit.chunk_id}\n    “{q}”")
+                head = cit.title or cit.doc_id
+                if cit.section and cit.section != cit.title:
+                    head += f" · §{cit.section}"
+                lines.append(f"[{cit.id}] {head}, p.{cit.page}\n    “{q}”")
             lines.append("")
         if self.limitations:
             lines.append("## Limitations")

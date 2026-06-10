@@ -17,6 +17,7 @@ class _FakeAgent:
         self.web = None
         self.vision = None
         self.reranker = None
+        self.verify_llm = None
         self.seen: list[list[dict]] = []
 
     async def run_turn(self, goal, messages, ctx, emit=None):  # type: ignore[no-untyped-def]

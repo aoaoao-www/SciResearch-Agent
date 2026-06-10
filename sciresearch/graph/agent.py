@@ -31,7 +31,11 @@ from sciresearch.config import Config
 from sciresearch.core.context import compact
 from sciresearch.core.orchestrator import Agent, EmitFn, build_agent
 from sciresearch.core.prompts import NUDGE_NO_ACTION, system_prompt
-from sciresearch.core.reporting import assemble_report, compute_confidence
+from sciresearch.core.reporting import (
+    assemble_report,
+    compute_confidence,
+    flag_unverified_citations,
+)
 from sciresearch.core.state import AgentState, Budget
 from sciresearch.core.store import Turn
 from sciresearch.infra.llm import tool_result_message
@@ -62,6 +66,7 @@ class _Run:
         self.ctx = ToolContext(
             cfg=agent.cfg, store=agent.store, embedder=agent.embedder, llm=agent.llm,
             state=self.state, web=agent.web, vision=agent.vision, reranker=agent.reranker,
+            verify_llm=agent.verify_llm,
         )
         self.traj_id = uuid.uuid4().hex[:12]
         self.tool_schemas = agent.registry.schemas()
@@ -125,10 +130,11 @@ class _Run:
             )
         report = assemble_report(self.goal, state.pending_finish, state, a.store, self.traj_id)
         if a.verifier is not None:
-            report = await a.verifier.verify_report(report, a.store, a.llm)
+            report = await a.verifier.verify_report(report, a.store, a.verify_llm)
             report.confidence, report.confidence_signals = compute_confidence(
                 report.claims, state.retrieval_scores
             )
+            flag_unverified_citations(report)
         report.trajectory_id = self.traj_id
         self.emit({
             "type": "done", "trajectory_id": self.traj_id, "confidence": report.confidence,

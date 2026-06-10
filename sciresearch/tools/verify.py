@@ -39,7 +39,7 @@ class VerifyClaimTool(Tool):
             else:
                 evidence.append(chunk.text)
 
-        verdict = await judge_claim(ctx.llm, args.claim, evidence)
+        verdict = await judge_claim(ctx.verify_llm or ctx.llm, args.claim, evidence)
         obs = (
             f"supported={verdict.supported}  score={verdict.score:.2f}\n"
             f"reason: {verdict.reason}"

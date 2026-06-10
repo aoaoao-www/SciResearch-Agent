@@ -75,6 +75,7 @@ class Session:
             web=self.agent.web,
             vision=self.agent.vision,
             reranker=self.agent.reranker,
+            verify_llm=self.agent.verify_llm,
         )
         # The turn works on a copy: prior clean history + this question. The loop appends its
         # raw tool exchanges to the copy only; we keep the persistent transcript lean.
