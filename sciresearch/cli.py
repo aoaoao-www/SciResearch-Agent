@@ -121,12 +121,12 @@ def ask(
     config: str | None = typer.Option(None, help="Path to config.yaml"),
     max_steps: int | None = typer.Option(None, help="Override agent max_steps"),
     show_trajectory: bool = typer.Option(True, help="Stream the agent's steps live"),
-    multi: bool = typer.Option(False, "--multi", help="Use the multi-agent orchestrator"),
-    langgraph: bool = typer.Option(
-        False, "--langgraph", help="Use the LangGraph orchestration variant (needs the extra)"
-    ),
+    multi: bool = typer.Option(False, "--multi", help="Force the multi-agent orchestrator"),
+    auto: bool = typer.Option(False, "--auto", help="Route: pick single vs multi-agent automatically"),
 ) -> None:
     """Run the agent on a single research question and print the cited report."""
+    import time
+
     cfg = get_config(config)
     if max_steps is not None:
         cfg.agent.max_steps = max_steps
@@ -142,29 +142,30 @@ def ask(
             printer(ev)
         tracer.emit(ev)
 
-    if multi:
+    runner: Any
+    if auto:
+        from sciresearch.core.router import build_router
+
+        runner = build_router(cfg, store)
+    elif multi:
         from sciresearch.core.multi import build_multi_agent
 
-        runner: Any = build_multi_agent(cfg, store)
-    elif langgraph:
-        try:
-            from sciresearch.graph.agent import build_langgraph_agent
-        except ImportError:
-            console.print("[red]LangGraph not installed.[/] Run: [bold]uv sync --extra langgraph[/]")
-            raise typer.Exit(code=1) from None
-        runner = build_langgraph_agent(cfg, store)
+        runner = build_multi_agent(cfg, store)
     else:
         runner = build_agent(cfg, build_registry(cfg), store)
 
+    t0 = time.perf_counter()
     report = asyncio.run(runner.run(question, emit=emit))
-    tokens = runner.total_tokens if multi else runner.llm.total_usage.total_tokens
-    cost = runner.total_cost_usd if multi else runner.llm.total_cost_usd
+    latency_ms = round((time.perf_counter() - t0) * 1000)
+    tokens = runner.total_tokens  # uniform across Agent / MultiAgent / Router
+    cost = runner.total_cost_usd
     trace_path = tracer.finalize(report, tokens, cost)
     tracer.close()
 
     console.print()
     console.print(Panel(report.render_markdown(), title="Report", border_style="cyan"))
-    console.print(f"[dim]tokens={tokens} est_usd={cost:.4f} · trace={trace_path}[/]")
+    routed = f"route={runner.engine} · " if auto else ""
+    console.print(f"[dim]{routed}tokens={tokens} est_usd={cost:.4f} · latency={latency_ms}ms · trace={trace_path}[/]")
 
 
 async def _chat_repl(session: Any, printer: Any) -> None:
@@ -210,49 +211,35 @@ def chat(
     config: str | None = typer.Option(None, help="Path to config.yaml"),
     show_trajectory: bool = typer.Option(True, help="Stream each turn's steps live"),
     multi: bool = typer.Option(False, "--multi", help="Use the multi-agent orchestrator"),
-    langgraph: bool = typer.Option(
-        False, "--langgraph", help="Use the LangGraph engine (persists via SqliteSaver checkpoint)"
-    ),
     session: str | None = typer.Option(
         None, "--session", help="Named session id: persists memory across restarts"
     ),
 ) -> None:
     """Interactive multi-turn research session with in-session memory (optionally persistent)."""
-    import uuid
-
     cfg = get_config(config)
     vstore = _load_store(cfg)
 
+    # Memory persists via the SessionStore (clean Q&A in SQLite), keyed by the session id.
     chat_session: Any
-    if langgraph:
-        # LangGraph engine: memory persists via the SqliteSaver checkpoint, keyed by thread_id.
-        from sciresearch.graph.agent import build_langgraph_session
+    sess_store = None
+    if session is not None:
+        from sciresearch.core.store import SessionStore
 
-        thread_id = session or uuid.uuid4().hex[:12]
-        chat_session = build_langgraph_session(cfg, vstore, thread_id)
-        if session is not None:
-            console.print(f"[dim]（LangGraph 会话 thread_id='{session}'，记忆存于 SqliteSaver）[/]")
+        sess_store = SessionStore(cfg.abs_path(".cache/sessions.sqlite"))
+    if multi:
+        from sciresearch.core.multi import build_multi_agent
+        from sciresearch.core.session import MultiSession
+
+        chat_session = MultiSession(
+            build_multi_agent(cfg, vstore), store=sess_store, session_id=session
+        )
     else:
-        # Hand-written engine: memory persists via the SessionStore (clean Q&A in SQLite).
-        sess_store = None
-        if session is not None:
-            from sciresearch.core.store import SessionStore
+        from sciresearch.core.session import Session
 
-            sess_store = SessionStore(cfg.abs_path(".cache/sessions.sqlite"))
-        if multi:
-            from sciresearch.core.multi import build_multi_agent
-            from sciresearch.core.session import MultiSession
-
-            chat_session = MultiSession(
-                build_multi_agent(cfg, vstore), store=sess_store, session_id=session
-            )
-        else:
-            from sciresearch.core.session import Session
-
-            agent = build_agent(cfg, build_registry(cfg), vstore)
-            chat_session = Session(agent, store=sess_store, session_id=session)
-        if session is not None and chat_session.history:
-            console.print(f"[dim]（已载入会话 '{session}' 的 {len(chat_session.history)} 轮历史）[/]")
+        agent = build_agent(cfg, build_registry(cfg), vstore)
+        chat_session = Session(agent, store=sess_store, session_id=session)
+    if session is not None and chat_session.history:
+        console.print(f"[dim]（已载入会话 '{session}' 的 {len(chat_session.history)} 轮历史）[/]")
 
     printer = _make_printer() if show_trajectory else None
     asyncio.run(_chat_repl(chat_session, printer))

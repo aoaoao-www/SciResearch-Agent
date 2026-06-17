@@ -21,11 +21,7 @@ from sciresearch.core.prompts import (
     NUDGE_REPEAT,
     system_prompt,
 )
-from sciresearch.core.reporting import (
-    assemble_report,
-    compute_confidence,
-    flag_unverified_citations,
-)
+from sciresearch.core.reporting import finalize_report
 from sciresearch.core.state import AgentState, Budget, ToolRecord
 from sciresearch.infra.embeddings import Embedder
 from sciresearch.infra.llm import LLMProvider, ToolCall, tool_result_message
@@ -61,6 +57,16 @@ class Agent:
         self.reranker = reranker  # cross-encoder reranker; None => hybrid scores only
         # Independent judge for verify_claim/verify_report; falls back to the main model.
         self.verify_llm = verify_llm or llm
+
+    @property
+    def total_tokens(self) -> int:
+        """Main-model tokens for this run (the research loop). The judge runs on a separate
+        provider and is accounted separately."""
+        return self.llm.total_usage.total_tokens
+
+    @property
+    def total_cost_usd(self) -> float:
+        return self.llm.total_cost_usd
 
     async def run(self, goal: str, emit: EmitFn | None = None) -> Report:
         """One-shot research on a single goal (fresh transcript, no cross-turn memory)."""
@@ -152,18 +158,12 @@ class Agent:
                 state, reason
             )
 
-        report = assemble_report(goal, state.pending_finish, state, self.store, trajectory_id)
-
-        # Verifiable termination (§8): runs the verifier if one is wired (P1+).
-        if self.verifier is not None:
-            report = await self.verifier.verify_report(report, self.store, self.verify_llm)
-            report.confidence, report.confidence_signals = compute_confidence(
-                report.claims, state.retrieval_scores
-            )
-            # Surface ✗ claims inline: mark their citations [n⚠] in the summary.
-            flag_unverified_citations(report)
-
-        report.trajectory_id = trajectory_id
+        # Verifiable termination (§8): one shared finalize path (assemble → verify → confidence
+        # → flag). verifier is None before P1, which skips the verify pass.
+        report = await finalize_report(
+            goal, state.pending_finish, state, self.store, trajectory_id,
+            verifier=self.verifier, verify_llm=self.verify_llm,
+        )
         _emit(
             {
                 "type": "done",

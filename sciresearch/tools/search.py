@@ -42,14 +42,21 @@ class SearchLiteratureTool(Tool):
             doc_id=args.doc_id,
             fusion=ctx.cfg.retrieval.fusion,
         )
+        degraded = ""
         if hits and ctx.reranker is not None:
-            ranked = await ctx.reranker.rerank(args.query, [h.text for h in hits], top_n=args.k)
-            reranked = []
-            for idx, score in ranked:
-                h = hits[idx]
-                h.score = round(score, 4)  # cross-encoder relevance becomes the reported score
-                reranked.append(h)
-            hits = reranked
+            try:
+                ranked = await ctx.reranker.rerank(args.query, [h.text for h in hits], top_n=args.k)
+                reranked = []
+                for idx, score in ranked:
+                    h = hits[idx]
+                    h.score = round(score, 4)  # cross-encoder relevance becomes the reported score
+                    reranked.append(h)
+                hits = reranked
+            except Exception:
+                # Reranker down after retries: degrade gracefully to the hybrid ranking (top-k)
+                # rather than failing the search. Surface it so the model knows precision is lower.
+                hits = hits[: args.k]
+                degraded = "  [reranker unavailable — using hybrid ranking]"
         if not hits:
             scope = f" in doc '{args.doc_id}'" if args.doc_id else ""
             return ToolResult(
@@ -62,7 +69,7 @@ class SearchLiteratureTool(Tool):
         ctx.state.record_retrieval_scores([h.score for h in hits])
         ctx.state.note_chunks([h.chunk_id for h in hits])
 
-        lines = [f"Found {len(hits)} chunks for {args.query!r}:"]
+        lines = [f"Found {len(hits)} chunks for {args.query!r}:{degraded}"]
         for h in hits:
             lines.append(
                 f"[{h.chunk_id}] (doc={h.doc_id} p{h.page} score={h.score:.3f})\n  {h.preview()}"

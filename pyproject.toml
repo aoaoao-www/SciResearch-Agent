@@ -45,13 +45,6 @@ dev = [
     "mypy>=1.10",
     "types-pyyaml>=6.0",
 ]
-# Optional: an alternative orchestration of the SAME tools/guards on LangGraph's StateGraph.
-# Kept out of the core deps so the hand-written loop has zero framework dependency.
-langgraph = [
-    "langgraph>=0.2",
-    "langgraph-checkpoint-sqlite>=2.0",   # SqliteSaver — persistent graph checkpoints
-    "aiosqlite>=0.20",
-]
 
 [project.scripts]
 sciresearch = "sciresearch.cli:app"

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import httpx
 
+from sciresearch.infra.retry import retry_async
+
 
 class Reranker:
     def __init__(self, base_url: str, api_key: str, model: str) -> None:
@@ -18,8 +20,10 @@ class Reranker:
         # search_literature (5-8x/question); a fresh client per call paid a full TLS handshake
         # each time (~200ms measured). No socket opens until the first request. The Agent is
         # built per run/request and GC'd after, which closes the transport.
+        # Short timeout on purpose: a rerank call is normally <1s, so if it hangs we want to fail
+        # fast and fall back to hybrid ranking rather than stall the whole search for 30s × retries.
         self._client = httpx.AsyncClient(
-            timeout=30, headers={"Authorization": f"Bearer {api_key}"}
+            timeout=httpx.Timeout(8.0), headers={"Authorization": f"Bearer {api_key}"}
         )
 
     async def rerank(self, query: str, documents: list[str], top_n: int) -> list[tuple[int, float]]:
@@ -32,9 +36,14 @@ class Reranker:
             "documents": documents,
             "top_n": min(top_n, len(documents)),
         }
-        resp = await self._client.post(self._url, json=payload)
-        resp.raise_for_status()
-        data = resp.json()
+        async def _call() -> dict:
+            resp = await self._client.post(self._url, json=payload)
+            resp.raise_for_status()
+            return resp.json()
+
+        # One quick retry for a transient blip; a persistent failure raises and the caller (search)
+        # falls back to hybrid ranking instead of failing the whole search. Worst case ≈ 2 × 8s.
+        data = await retry_async(_call, attempts=2, exceptions=(httpx.HTTPError,))
         return [
             (int(r["index"]), float(r.get("relevance_score", 0.0)))
             for r in data.get("results", [])

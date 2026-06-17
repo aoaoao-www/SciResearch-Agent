@@ -107,3 +107,12 @@ def test_compute_confidence_with_verification():
     overall, signals = compute_confidence(claims, [0.8])
     assert "verify_pass_rate" in signals
     assert overall > 0
+
+
+def test_degraded_claim_excluded_from_verify_pass():
+    # A judge outage leaves a cited claim un-judged (verify_reason=""): it must NOT be scored 0
+    # and drag the pass-rate down — only actually-judged claims count.
+    judged = Claim(text="a", citations=[1], verify_score=1.0, verify_reason="ok")
+    degraded = Claim(text="b", citations=[2], verify_score=0.0, verify_reason="")
+    _overall, signals = compute_confidence([judged, degraded], [0.9, 0.8])
+    assert signals["verify_pass_rate"] == 1.0

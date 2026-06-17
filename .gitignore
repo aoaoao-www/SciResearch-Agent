@@ -13,8 +13,10 @@ __pycache__/
 # Project artifacts
 .cache/
 .index/
+.index_pymupdf/
 runs/
 eval/corpus/*.pdf
+eval/results/
 *.faiss
 
 # OS / editor

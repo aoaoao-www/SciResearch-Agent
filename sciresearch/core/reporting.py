@@ -10,10 +10,15 @@ The exact weights live here so the number is explainable and reproducible.
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 from sciresearch.core.state import AgentState
 from sciresearch.infra.vectorstore import VectorStore
 from sciresearch.schemas.report import Citation, Claim, FinishArgs, Report
+
+if TYPE_CHECKING:
+    from sciresearch.core.verify import Verifier
+    from sciresearch.infra.llm import LLMProvider
 
 _QUOTE_CHARS = 240
 # Inline chunk_id markers the model writes in the summary, e.g. [descreg::p1::c0]. We rewrite
@@ -56,7 +61,9 @@ def compute_confidence(
         "retrieval_relevance": round(relevance, 4),
     }
 
-    verified = [c for c in claims if c.citations]
+    # Only claims that actually got a verdict (verify_reason set) count toward the pass-rate —
+    # claims the judge couldn't reach (degraded) are excluded, not scored 0.
+    verified = [c for c in claims if c.citations and c.verify_reason]
     has_verify = any(c.verify_reason for c in claims)
     if has_verify and verified:
         verify_pass = _mean([c.verify_score for c in verified])
@@ -159,6 +166,33 @@ def assemble_report(
         limitations=limitations,
         trajectory_id=trajectory_id,
     )
+
+
+async def finalize_report(
+    goal: str,
+    finish_args: FinishArgs,
+    state: AgentState,
+    store: VectorStore,
+    trajectory_id: str,
+    *,
+    verifier: Verifier | None = None,
+    verify_llm: LLMProvider | None = None,
+) -> Report:
+    """The ONE finalization path shared by every engine (orchestrator, multi-agent).
+
+    assemble (resolve citations, rewrite summary markers) → optionally verify each claim with the
+    judge model → recompute confidence from the verified signals → flag unverified citations.
+    Keeping this in one place is why the engines can't silently drift (they did once).
+    """
+    report = assemble_report(goal, finish_args, state, store, trajectory_id)
+    if verifier is not None and verify_llm is not None:
+        report = await verifier.verify_report(report, store, verify_llm)
+        report.confidence, report.confidence_signals = compute_confidence(
+            report.claims, state.retrieval_scores
+        )
+        flag_unverified_citations(report)
+    report.trajectory_id = trajectory_id
+    return report
 
 
 def flag_unverified_citations(report: Report) -> None:

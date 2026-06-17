@@ -52,6 +52,7 @@ class JudgeResult:
     supported: bool
     score: float
     reason: str
+    error: bool = False  # True => verification itself failed (judge unavailable), not a real verdict
 
 
 def _clamp01(x: float) -> float:
@@ -69,7 +70,7 @@ async def judge_claim(llm: LLMProvider, claim: str, evidence_texts: list[str]) -
     try:
         resp = await llm.chat(messages, tools=[_JUDGE_TOOL], tool_choice="auto", temperature=0.0)
     except Exception as e:
-        return JudgeResult(False, 0.0, f"verification call failed: {e}")
+        return JudgeResult(False, 0.0, f"verification call failed: {e}", error=True)
     for c in resp.tool_calls:
         if c.name == "judgment" and c.parse_error is None:
             a = c.arguments
@@ -78,7 +79,7 @@ async def judge_claim(llm: LLMProvider, claim: str, evidence_texts: list[str]) -
                 score=_clamp01(float(a.get("score", 0.0) or 0.0)),
                 reason=str(a.get("reason", "")),
             )
-    return JudgeResult(False, 0.0, "judge did not return a structured verdict")
+    return JudgeResult(False, 0.0, "judge did not return a structured verdict", error=True)
 
 
 class Verifier:
@@ -99,11 +100,24 @@ class Verifier:
             return claim_idx, await judge_claim(llm, claim.text, evidence)
 
         results = await asyncio.gather(*(_verify_one(i) for i in range(len(report.claims))))
+        errors = 0
         for idx, verdict in results:
             claim = report.claims[idx]
+            if verdict.error:
+                # Judge unavailable for this claim: keep the provisional support, record NO verdict
+                # (empty verify_reason ⇒ excluded from verify_pass_rate) so an outage doesn't
+                # silently flip a good claim to "unsupported" and tank confidence.
+                errors += 1
+                continue
             claim.supported = verdict.supported
             claim.verify_score = verdict.score
             claim.verify_reason = verdict.reason
             # Per-claim confidence becomes the grounding score (reproducible, evidence-based).
             claim.confidence = round(verdict.score, 4)
+        if errors:
+            note = (
+                f"verification degraded: {errors}/{len(report.claims)} claim(s) could not be "
+                "checked (judge model unavailable); their support is provisional."
+            )
+            report.limitations = f"{report.limitations}\n{note}".strip() if report.limitations else note
         return report

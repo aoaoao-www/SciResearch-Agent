@@ -21,11 +21,7 @@ from typing import Any
 from sciresearch.config import Config
 from sciresearch.core.orchestrator import build_agent
 from sciresearch.core.prompts import DECOMPOSE_SYSTEM, SYNTHESIZE_SYSTEM
-from sciresearch.core.reporting import (
-    assemble_report,
-    compute_confidence,
-    flag_unverified_citations,
-)
+from sciresearch.core.reporting import finalize_report
 from sciresearch.core.state import AgentState
 from sciresearch.core.verify import Verifier
 from sciresearch.infra.llm import LLMProvider
@@ -109,13 +105,10 @@ class MultiAgent:
             signal = rep.confidence_signals.get("retrieval_relevance", rep.confidence)
             state.record_retrieval_scores([signal])
 
-        report = assemble_report(goal, finish, state, self.store, traj_id)
-        report = await self.verifier.verify_report(report, self.store, self.verify_llm)
-        report.confidence, report.confidence_signals = compute_confidence(
-            report.claims, state.retrieval_scores
+        report = await finalize_report(
+            goal, finish, state, self.store, traj_id,
+            verifier=self.verifier, verify_llm=self.verify_llm,
         )
-        flag_unverified_citations(report)
-        report.trajectory_id = traj_id
 
         self.last_steps = 2 + sum(steps for _, _, steps, _ in results)  # decompose+synthesize + subs
         _emit(

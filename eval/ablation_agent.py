@@ -89,7 +89,9 @@ async def main() -> None:
     for name, cfg, store in configs:
         for q in questions:
             answer, cost = await _run(cfg, store, q["question"])
-            grade = await judge_answer(judge_llm, q["question"], q["rubric"], answer, True)
+            grade = await judge_answer(
+                judge_llm, q["question"], q["rubric"], answer, q.get("answerable", True)
+            )
             rows.append({
                 "config": name, "id": q["id"], "visual": q["needs_visual"],
                 "passed": grade.passed, "score": grade.score, **cost,
