@@ -117,6 +117,21 @@ Agent Orchestrator（LLM tool-calling 主循环）
 
 复跑：`uv run python eval/run_rs.py`
 
+### 公开基准：HotpotQA
+
+自建基准的结论在公开多跳问答基准上同样成立。取 HotpotQA distractor 验证集 200 题（bridge / comparison 各 100），每题用其自带的 10 段干扰段落建临时索引，agent 与固定 RAG 在同一上下文下作答（zero-shot，不微调），按官方 token-level F1 / EM 评分。
+
+| | Agent | 固定 RAG 基线 |
+|---|---|---|
+| F1（overall） | **0.554** | 0.354 |
+| EM（overall） | **0.455** | 0.170 |
+| F1（bridge / 实体跳转） | **0.441** | 0.214 |
+| F1（comparison / 比较判断） | **0.667** | 0.494 |
+
+Agent 相对固定 RAG 全面领先 **+20pp F1 / +28pp EM**，与自建基准方向一致——多步检索-推理对多跳问题的增益不是数据集特有的。
+
+复跑：`uv run python -m eval.run_hotpot`（`--resume <json>` 可从中断处续跑）
+
 ---
 
 ## 项目结构
@@ -131,8 +146,9 @@ sciresearch/
 baseline/
   fixed_rag.py # 对照用固定流水线 RAG
 eval/
-  benchmark_rs.jsonl  # 25 题评测基准
-  run_rs.py           # 评测主脚本
+  benchmark_rs.jsonl  # 自建 25 题评测基准
+  run_rs.py           # 自建基准评测脚本
+  run_hotpot.py       # HotpotQA 公开基准评测脚本
   judge.py            # LLM-as-Judge
 scripts/
   fetch_corpus.py     # 从 arXiv 下载论文
